@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#133544">
+<title>Checador BII</title>
+<link rel="icon" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;500;600&display=swap">
+<style>
+  :root {
+    --navy: #133544; --azul: #4F8099; --gris: #AEB7B7; --blanco: #EBF3F7; --verde: #B4DB71;
+    --titulo: "Century Gothic", "Jost", "Segoe UI", sans-serif;
+    --texto: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--navy); color: var(--navy); font-family: var(--texto); }
+  .app { max-width: 440px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+
+  header { text-align: center; color: var(--blanco); padding: calc(18px + env(safe-area-inset-top)) 0 0; }
+  header img { width: min(260px, 72%); height: auto; }
+  .horizonte { position: relative; margin-top: 10px; padding-bottom: 14px; }
+  .horizonte svg { position: absolute; bottom: 0; width: 76px; height: 68px; fill: none; stroke: var(--azul); stroke-width: 2; stroke-linejoin: round; }
+  .horizonte .izq { left: 8px; }
+  .horizonte .der { right: 8px; }
+  .horizonte path { stroke-dasharray: 1; animation: levantar 1.1s ease-out both; }
+  @keyframes levantar { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  #reloj { font: 300 4.4rem/1 var(--titulo); font-variant-numeric: tabular-nums; }
+  #fecha { margin: 6px 0 0; color: var(--gris); font-size: .95rem; }
+  #fecha::first-letter { text-transform: uppercase; }
+  .en-jornada header img { width: 200px; }
+  .en-jornada .horizonte { margin-top: 6px; padding-bottom: 8px; }
+  .en-jornada #reloj { font-size: 3rem; }
+  .en-jornada #fecha { margin-top: 2px; font-size: .85rem; }
+
+  main { flex: 1; background: var(--blanco); border-top: 4px solid var(--azul); padding: 16px 24px 14px; display: flex; flex-direction: column; }
+  h1, h2 { font-family: var(--titulo); font-weight: 600; margin: 0; }
+  h2 { font-size: 1.35rem; }
+  .apoyo { margin: 4px 0 14px; color: #3d6478; }
+
+  label.campo { display: block; font-weight: 600; margin-bottom: 12px; }
+  label.campo input { display: block; width: 100%; margin-top: 4px; padding: 13px 14px; font: 500 1.25rem var(--titulo); color: var(--navy); background: #fff; border: 1.5px solid var(--gris); border-radius: 10px; }
+  .aviso { display: flex; gap: 10px; align-items: flex-start; font-size: .86rem; line-height: 1.4; margin: 2px 0 14px; }
+  .aviso input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--navy); }
+
+  button { width: 100%; min-height: 60px; font: 600 1.25rem var(--titulo); color: var(--blanco); background: var(--navy); border: 0; border-radius: 14px; cursor: pointer; }
+  button:active { background: #0d2631; }
+  button:disabled { background: var(--gris); color: var(--navy); cursor: default; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+
+  #mensaje { text-align: center; margin: 0 0 10px; }
+  #mensaje:empty { display: none; }
+  #mensaje.error { background: #fff; color: #8a1c1c; border: 1.5px solid #8a1c1c; border-radius: 10px; padding: 10px 12px; }
+
+  #nombre { text-align: center; margin-bottom: 10px; }
+  /* El visor toma la forma del arco del logo */
+  .pista { text-align: center; margin: 2px 0 10px; font-size: .9rem; color: #3d6478; }
+  button.ocupado:disabled { background: repeating-linear-gradient(115deg, var(--navy) 0 18px, #1d4a5e 18px 36px); background-size: 200% 100%; color: var(--blanco); animation: avance 1.2s linear infinite; }
+  @keyframes avance { to { background-position: -79px 0; } }
+  .visor { width: min(250px, 74%); height: clamp(180px, 31vh, 300px); margin: 0 auto 12px; padding: 6px; border: 2px solid var(--azul); border-radius: 999px 999px 22px 22px; }
+  .visor video { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--gris); border-radius: 999px 999px 15px 15px; transform: scaleX(-1); }
+
+  .jornada { display: grid; grid-template-columns: 1fr 1fr; margin: 0 0 14px; }
+  .jornada div { text-align: center; padding: 2px 0; }
+  .jornada div + div { border-left: 1.5px solid var(--gris); }
+  .jornada dt { font-size: .88rem; color: #3d6478; }
+  .jornada dd { margin: 0; font: 500 1.5rem var(--titulo); font-variant-numeric: tabular-nums; }
+  .jornada .marcada dd { box-shadow: inset 0 -.32em var(--verde); display: inline-block; padding: 0 6px; }
+
+  footer { margin-top: auto; padding-top: 14px; text-align: center; font: 500 .82rem var(--titulo); color: #3d6478; }
+  #prueba { display: block; margin-bottom: 4px; }
+
+  #listo { position: fixed; inset: 0; background: var(--navy); color: var(--blanco); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 32px; text-align: center; }
+  #listo svg { width: 120px; height: 120px; }
+  #listo path { stroke-dasharray: 70; animation: trazo .5s ease-out .1s both; }
+  #listoHora { font: 300 4.6rem/1 var(--titulo); font-variant-numeric: tabular-nums; }
+  #listo button { max-width: 320px; margin-top: 24px; background: var(--blanco); color: var(--navy); }
+  @keyframes trazo { from { stroke-dashoffset: 70; } to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { #listo path, .horizonte path, button.ocupado:disabled { animation: none; } }
+
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <img src="logo.png" width="1400" height="420" alt="Building Industries Inc">
+    <div class="horizonte">
+      <!-- Edificios del logo, parados sobre la misma linea de piso donde empieza la pantalla -->
+      <svg class="izq" viewBox="0 0 90 80" aria-hidden="true">
+        <path pathLength="1" d="M0 79H90 M6 79V62 M2 63L17 52L32 63 M28 61V79 M36 79V30H58V79 M41 30V16L53 8V30 M53 8L70 22V79"/>
+      </svg>
+      <div id="reloj"></div>
+      <p id="fecha"></p>
+      <svg class="der" viewBox="0 0 90 80" aria-hidden="true">
+        <path pathLength="1" d="M0 79H90 M18 79V14L40 8L52 14V79 M40 8V79 M52 44L66 56V79 M70 79V62L78 57L86 62V79 M78 57V79"/>
+      </svg>
+    </div>
+  </header>
+
+  <main>
+    <p id="mensaje" role="status">Cargando…</p>
+
+    <section id="registro" hidden>
+      <h2>Registra tu celular</h2>
+      <p class="apoyo">Solo se hace la primera vez.</p>
+      <label class="campo">Número de empleado
+        <input id="numero" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="campo">PIN
+        <input id="pin" type="password" inputmode="numeric" autocomplete="off"></label>
+      <label class="aviso"><input id="acepto" type="checkbox">
+        <span>Acepto que al marcar se guarden mi foto, mi ubicación y la hora, solo para control de asistencia. Leí el aviso de privacidad.</span></label>
+      <button id="btnRegistrar">Registrar mi celular</button>
+    </section>
+
+    <section id="checar" hidden>
+      <h2 id="nombre"></h2>
+      <p class="pista" id="pista"></p>
+      <div class="visor"><video id="camara" autoplay muted playsinline></video></div>
+      <dl class="jornada">
+        <div id="colEntrada"><dt>Entrada</dt><dd id="horaEntrada"></dd></div>
+        <div id="colSalida"><dt>Salida</dt><dd id="horaSalida"></dd></div>
+      </dl>
+      <button id="btnMarcar" disabled></button>
+    </section>
+
+    <footer><span id="prueba" hidden>Modo de prueba: no se guarda nada</span>Smart Solutions in Construction</footer>
+  </main>
+</div>
+
+<div id="listo" role="alertdialog" aria-labelledby="listoTitulo" hidden>
+  <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <circle cx="32" cy="32" r="29" stroke="#4F8099" stroke-width="2"/>
+    <path d="M18 33l10 10 19-21" stroke="#B4DB71" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <h2 id="listoTitulo"></h2>
+  <div id="listoHora"></div>
+  <p id="listoNombre"></p>
+  <button id="btnListo">Listo</button>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  var API = window.CHECADOR_API || '';
+  var $ = function (id) { return document.getElementById(id); };
+  var celular = localStorage.getItem('bii_celular');
+  if (!celular) {
+    celular = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+    localStorage.setItem('bii_celular', celular);
+  }
+  var siguiente = '';
+  $('prueba').hidden = !!API;
+
+  function reloj() {
+    var d = new Date();
+    $('reloj').textContent = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+    $('fecha').textContent = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  reloj();
+  setInterval(reloj, 1000);
+
+  function mensaje(texto, esError) {
+    $('mensaje').textContent = texto;
+    $('mensaje').className = esError ? 'error' : '';
+  }
+
+  // Sin API configurada la pagina funciona en modo de prueba y no guarda nada
+  var demo = { registrado: false, hoy: [] };
+  function demoApi(datos) {
+    if (datos.accion === 'registrar') demo.registrado = true;
+    if (!demo.registrado) return { ok: false, registrar: true };
+    var hora = new Date().toTimeString().slice(0, 5);
+    if (datos.accion === 'marcar') {
+      demo.hoy.push({ tipo: datos.tipo, hora: hora });
+      return { ok: true, tipo: datos.tipo, hora: hora, nombre: 'Empleado de prueba' };
+    }
+    return { ok: true, nombre: 'Empleado de prueba', hoy: demo.hoy, siguiente: ['Entrada', 'Salida', ''][demo.hoy.length] };
+  }
+
+  function llamar(datos) {
+    datos.celular = celular;
+    if (!API) return Promise.resolve(demoApi(datos));
+    // text/plain evita la verificacion previa (CORS) que Apps Script no contesta
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(datos) })
+      .then(function (r) { return r.json(); });
+  }
+
+  function vista(cual) {
+    $('registro').hidden = cual !== 'registro';
+    $('checar').hidden = cual !== 'checar';
+    document.body.classList.toggle('en-jornada', !!cual);
+  }
+
+  function mostrar(r) {
+    if (r.registrar) { vista('registro'); mensaje(''); return; }
+    if (!r.ok) { mensaje(r.error, true); return; }
+    vista('checar');
+    mensaje('');
+    var h = new Date().getHours();
+    var saludo = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+    $('nombre').textContent = saludo + ', ' + r.nombre.split(' ')[0];
+    siguiente = r.siguiente;
+    $('pista').textContent = siguiente ? 'Centra tu cara en el arco' : 'Ya quedaron tu entrada y salida de hoy';
+    $('btnMarcar').classList.remove('ocupado');
+    ['Entrada', 'Salida'].forEach(function (tipo) {
+      var m = r.hoy.filter(function (x) { return x.tipo === tipo; })[0];
+      $('hora' + tipo).textContent = m ? m.hora : '--:--';
+      $('col' + tipo).classList.toggle('marcada', !!m);
+    });
+    $('btnMarcar').textContent = siguiente ? 'Marcar ' + siguiente.toLowerCase() : 'Jornada completa';
+    if (siguiente) encenderCamara();
+    else { apagarCamara(); $('btnMarcar').disabled = true; }
+  }
+
+  function cargar() {
+    return llamar({ accion: 'estado' }).then(mostrar).catch(function () {
+      mensaje('Sin conexión. Revisa el internet y vuelve a abrir.', true);
+    });
+  }
+
+  function encenderCamara() {
+    document.querySelector('.visor').hidden = false;
+    if ($('camara').srcObject) { $('btnMarcar').disabled = false; return; }
+    if (!navigator.mediaDevices) { mensaje('Este navegador no permite usar la cámara', true); return; }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
+      .then(function (flujo) { $('camara').srcObject = flujo; $('btnMarcar').disabled = false; })
+      .catch(function () { mensaje('Da permiso de cámara y vuelve a abrir la página', true); });
+  }
+
+  function apagarCamara() {
+    var flujo = $('camara').srcObject;
+    if (flujo) flujo.getTracks().forEach(function (t) { t.stop(); });
+    $('camara').srcObject = null;
+    document.querySelector('.visor').hidden = true;
+  }
+
+  function foto() {
+    var v = $('camara');
+    var lienzo = document.createElement('canvas');
+    var ancho = 360;
+    lienzo.width = ancho;
+    lienzo.height = Math.round(ancho * (v.videoHeight / v.videoWidth || 4 / 3));
+    lienzo.getContext('2d').drawImage(v, 0, 0, lienzo.width, lienzo.height);
+    return lienzo.toDataURL('image/jpeg', 0.6);
+  }
+
+  function ubicacion() {
+    return new Promise(function (ok, mal) {
+      if (!navigator.geolocation) return mal();
+      navigator.geolocation.getCurrentPosition(ok, mal, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    });
+  }
+
+  function enviar(datos) {
+    return llamar(datos).then(function (r) {
+      if (r.reintentar) throw new Error('reintentar');
+      return r;
+    });
+  }
+
+  function enviarPendiente() {
+    var guardada = localStorage.getItem('bii_pendiente');
+    if (!guardada) return Promise.resolve();
+    return enviar(JSON.parse(guardada)).then(function (r) {
+      localStorage.removeItem('bii_pendiente');
+      if (!r.ok) alert('Tu marca guardada no se aceptó: ' + r.error + '. Avisa a tu encargado.');
+    });
+  }
+
+  function confirmar(r) {
+    $('listoTitulo').textContent = r.tipo + ' registrada';
+    $('listoHora').textContent = r.hora;
+    $('listoNombre').textContent = r.nombre;
+    $('listo').hidden = false;
+    $('btnListo').focus();
+    if (navigator.vibrate) navigator.vibrate(120);
+  }
+
+  $('btnListo').onclick = function () { $('listo').hidden = true; };
+
+  $('btnRegistrar').onclick = function () {
+    if (!$('acepto').checked) return mensaje('Marca la casilla del aviso para continuar', true);
+    $('btnRegistrar').disabled = true;
+    mensaje('Registrando…');
+    llamar({ accion: 'registrar', numero: $('numero').value.trim(), pin: $('pin').value.trim(), consentimiento: true })
+      .then(mostrar)
+      .catch(function () { mensaje('Sin conexión. Intenta otra vez.', true); })
+      .then(function () { $('btnRegistrar').disabled = false; });
+  };
+
+  $('btnMarcar').onclick = function () {
+    $('btnMarcar').disabled = true;
+    $('btnMarcar').classList.add('ocupado');
+    $('btnMarcar').textContent = 'Revisando ubicación…';
+    mensaje('');
+    var imagen = foto();
+    function libre() {
+      $('btnMarcar').classList.remove('ocupado');
+      $('btnMarcar').textContent = 'Marcar ' + siguiente.toLowerCase();
+    }
+    (!API ? Promise.resolve({ coords: { latitude: 0, longitude: 0, accuracy: 1 } }) : ubicacion())
+      .then(function (pos) {
+        var datos = { accion: 'marcar', tipo: siguiente, foto: imagen,
+          lat: pos.coords.latitude, lng: pos.coords.longitude, precision: pos.coords.accuracy };
+        return enviar(datos).then(function (r) {
+          if (!r.ok) { libre(); mensaje(r.error, true); $('btnMarcar').disabled = false; return; }
+          confirmar(r);
+          return cargar();
+        }).catch(function () {
+          libre();
+          datos.pendienteDesde = new Date().toISOString();
+          localStorage.setItem('bii_pendiente', JSON.stringify(datos));
+          mensaje('Sin conexión: tu marca quedó guardada. Abre esta página cuando tengas internet.', true);
+        });
+      }, function () {
+        libre();
+        mensaje('Activa la ubicación y da permiso a la página', true);
+        $('btnMarcar').disabled = false;
+      });
+  };
+
+  window.addEventListener('online', function () { enviarPendiente().then(cargar).catch(function () {}); });
+  enviarPendiente().catch(function () {}).then(cargar);
+})();
+</script>
+</body>
+</html>
